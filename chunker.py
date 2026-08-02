@@ -1,9 +1,27 @@
-def create_chunks(text, chunk_size=500):
+def create_chunks(text, chunk_size=500, overlap=100):
 
     chunks = []
+    metadata = []
 
-    for i in range(0, len(text), chunk_size):
-        chunk = text[i:i + chunk_size]
+    start = 0
+    chunk_id = 0
+
+    while start < len(text):
+
+        end = min(start + chunk_size, len(text))
+
+        chunk = text[start:end]
+
         chunks.append(chunk)
 
-    return chunks
+        metadata.append({
+            "chunk_id": chunk_id,
+            "start": start,
+            "end": end
+        })
+
+        chunk_id += 1
+
+        start += chunk_size - overlap
+
+    return chunks, metadata

@@ -1,47 +1,46 @@
-from pdf_reader import read_pdf
-from chunker import create_chunks
-from embedding import create_embeddings, create_query_embedding
-from vector_store import create_index, search
+from embedding import create_query_embedding
+from vector_store import load_index, search
 from llm import ask_llm
 
-# Read PDF
-text = read_pdf("sample.pdf")
+import pickle
 
-# Create Chunks
-chunks = create_chunks(text)
+print("Loading FAISS Index...")
 
-# Create Embeddings
-embeddings = create_embeddings(chunks)
+index = load_index("storage/index.faiss")
 
-# Create FAISS Index
-index = create_index(embeddings)
+print("Loading Chunks...")
 
-# User Query
+with open("storage/chunks.pkl", "rb") as f:
+    chunks = pickle.load(f)
+
+with open("storage/metadata.pkl", "rb") as f:
+    metadata = pickle.load(f)
+
 query = input("Ask your question: ")
 
-# Query Embedding
 query_embedding = create_query_embedding(query)
 
-# Search
 scores, indices = search(index, query_embedding)
 
-# Build Context
 context = ""
 
+print("\nRetrieved Chunks\n")
+
 for idx in indices[0]:
+
+    print(metadata[idx])
+
     context += chunks[idx]
     context += "\n\n"
 
-# Prompt
+
 prompt = f"""
 You are an AI assistant.
 
-Use ONLY the information provided in the context.
+Answer ONLY using the provided context.
 
-If the answer is not available in the context, say:
+If the answer is not found in the context, say:
 "I could not find the answer in the document."
-
-Do not use your own knowledge.
 
 Context:
 {context}
@@ -52,7 +51,6 @@ Question:
 Answer:
 """
 
-# Ask LLM
 answer = ask_llm(prompt)
 
 print("\nAnswer:\n")
